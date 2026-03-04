@@ -14,6 +14,12 @@ def read_file(file_path):
         return f.read()
 
 
+def write_file(file_path, content):
+    with open(file_path, "w") as f:
+        f.write(content)
+    return "File written successfully"
+
+
 def main():
     p = argparse.ArgumentParser()
     p.add_argument("-p", required=True)
@@ -45,6 +51,27 @@ def main():
                     "required": ["file_path"]
                 }
             }
+        },
+        {
+            "type": "function",
+            "function": {
+                "name": "Write",
+                "description": "Write content to a file",
+                "parameters": {
+                    "type": "object",
+                    "required": ["file_path", "content"],
+                    "properties": {
+                        "file_path": {
+                            "type": "string",
+                            "description": "The path of the file to write to"
+                        },
+                        "content": {
+                            "type": "string",
+                            "description": "The content to write to the file"
+                        }
+                    }
+                }
+            }
         }
     ]
 
@@ -59,7 +86,6 @@ def main():
             raise RuntimeError("no choices in response")
 
         message = chat.choices[0].message
-
         messages.append(message)
 
         print("Logs from your program will appear here!", file=sys.stderr)
@@ -75,11 +101,19 @@ def main():
                     file_path = parsed_args["file_path"]
                     result = read_file(file_path)
 
-                    messages.append({
-                        "role": "tool",
-                        "tool_call_id": tool_call.id,
-                        "content": result
-                    })
+                elif func_name == "Write":
+                    file_path = parsed_args["file_path"]
+                    content = parsed_args["content"]
+                    result = write_file(file_path, content)
+
+                else:
+                    result = "Unknown tool"
+
+                messages.append({
+                    "role": "tool",
+                    "tool_call_id": tool_call.id,
+                    "content": result
+                })
 
             continue
 
