@@ -2,6 +2,7 @@ import argparse
 import json
 import os
 import sys
+import subprocess
 
 from openai import OpenAI
 
@@ -18,6 +19,16 @@ def write_file(file_path, content):
     with open(file_path, "w") as f:
         f.write(content)
     return "File written successfully"
+
+
+def run_bash(command):
+    result = subprocess.run(
+        command,
+        shell=True,
+        capture_output=True,
+        text=True
+    )
+    return result.stdout + result.stderr
 
 
 def main():
@@ -72,6 +83,23 @@ def main():
                     }
                 }
             }
+        },
+        {
+            "type": "function",
+            "function": {
+                "name": "Bash",
+                "description": "Execute a shell command",
+                "parameters": {
+                    "type": "object",
+                    "required": ["command"],
+                    "properties": {
+                        "command": {
+                            "type": "string",
+                            "description": "The command to execute"
+                        }
+                    }
+                }
+            }
         }
     ]
 
@@ -98,13 +126,16 @@ def main():
                 parsed_args = json.loads(args_json)
 
                 if func_name == "Read":
-                    file_path = parsed_args["file_path"]
-                    result = read_file(file_path)
+                    result = read_file(parsed_args["file_path"])
 
                 elif func_name == "Write":
-                    file_path = parsed_args["file_path"]
-                    content = parsed_args["content"]
-                    result = write_file(file_path, content)
+                    result = write_file(
+                        parsed_args["file_path"],
+                        parsed_args["content"]
+                    )
+
+                elif func_name == "Bash":
+                    result = run_bash(parsed_args["command"])
 
                 else:
                     result = "Unknown tool"
