@@ -1,4 +1,5 @@
 import argparse
+import json
 import os
 import sys
 
@@ -45,8 +46,31 @@ def main():
     if not chat.choices or len(chat.choices) == 0:
         raise RuntimeError("no choices in response")
 
+    message = chat.choices[0].message
+
+    # Debug logs
     print("Logs from your program will appear here!", file=sys.stderr)
-    print(chat.choices[0].message.content)
+
+    # If LLM calls a tool
+    if message.tool_calls:
+        tool_call = message.tool_calls[0]
+
+        func_name = tool_call.function.name
+        args_json = tool_call.function.arguments
+        parsed_args = json.loads(args_json)
+
+        if func_name == "Read":
+            file_path = parsed_args["file_path"]
+
+            with open(file_path, "r") as f:
+                content = f.read()
+
+            print(content)
+            return
+
+    # If LLM gives normal response
+    if message.content:
+        print(message.content)
 
 
 if __name__ == "__main__":
